@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "macro",
+  "version": "1.0.0",
+  "name": "Macro Gravador",
+  "description": "Grava comandos e cliques e repete",
+  "environment": "client",
+  "entrypoints": { "client": ["com.macro.MacroMod"] },
+  "mixins": ["macro.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" }
+}

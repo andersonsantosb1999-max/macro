@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.macro.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClickSlotMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
