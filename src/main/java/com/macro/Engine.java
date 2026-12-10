@@ -32,6 +32,7 @@ public class Engine {
 
     private List<Data.Step> playing;
     private int index, loops, wait, waited;
+    private String problem = "";
 
     public Engine(Data data) {
         this.data = data;
@@ -164,7 +165,7 @@ public class Engine {
         }
         Data.Step step = playing.get(index);
         if (!run(client, step)) {
-            if (playing != null && ++waited > 100) stop("o passo " + (index + 1) + " (" + step.type + ") não ficou disponível");
+            if (playing != null && ++waited > 100) stop("passo " + (index + 1) + "/" + playing.size() + ": " + problem);
             return;
         }
         waited = 0;
@@ -183,6 +184,7 @@ public class Engine {
 
     /** Retorna false se ainda precisa esperar. */
     private boolean run(MinecraftClient client, Data.Step step) {
+        problem = "não ficou disponível (" + step.type + "; há uma tela aberta ou o alvo está longe?)";
         switch (step.type) {
             case "COMMAND" -> client.player.networkHandler.sendChatCommand(step.text);
             case "CHAT" -> client.player.networkHandler.sendChatMessage(step.text);
@@ -234,9 +236,15 @@ public class Engine {
 
     private boolean click(MinecraftClient client, Data.Step step) {
         ScreenHandler handler = client.player.currentScreenHandler;
-        if (step.container && handler == client.player.playerScreenHandler) return false;
+        if (step.container && handler == client.player.playerScreenHandler) {
+            problem = "o menu da loja não está aberto";
+            return false;
+        }
         int slot = step.slot;
-        if (slot >= handler.slots.size()) return false;
+        if (slot >= handler.slots.size()) {
+            problem = "o menu aberto é menor que o gravado (slot " + slot + ")";
+            return false;
+        }
 
         if (slot >= 0 && !step.text.isEmpty() && !itemKey(handler.slots.get(slot).getStack()).equals(step.text)) {
             if (step.inventory) {
@@ -253,14 +261,34 @@ public class Engine {
                     return false;
                 }
             } else {
-                // Botão do menu: espera aparecer; depois de 3 s aceita o mesmo tipo de item com outro nome
-                String type = step.text.split("\\|", 2)[0] + "|";
-                if (waited < 60 || !itemKey(handler.slots.get(slot).getStack()).startsWith(type)) return false;
+                // Botão do menu: ignora números que mudam (preço, saldo, quantidade)
+                String found = itemKey(handler.slots.get(slot).getStack());
+                if (!plain(found).equals(plain(step.text))) {
+                    // pode ter mudado de lugar dentro do menu
+                    int other = -1;
+                    for (Slot c : handler.slots) {
+                        if (!(c.inventory instanceof PlayerInventory) && plain(itemKey(c.getStack())).equals(plain(step.text))) {
+                            other = c.id;
+                            break;
+                        }
+                    }
+                    String type = step.text.split("\\|", 2)[0] + "|";
+                    if (waited >= 20 && other >= 0) {
+                        slot = other;
+                    } else if (waited < 60 || !found.startsWith(type)) {
+                        problem = "esperava [" + step.text + "] no slot " + slot + ", achei [" + found + "]";
+                        return false;
+                    }
+                }
             }
         }
         client.interactionManager.clickSlot(handler.syncId, slot, step.button,
                 SlotActionType.valueOf(step.action), client.player);
         return true;
+    }
+
+    private static String plain(String key) {
+        return key.replaceAll("[0-9][0-9.,]*", "#");
     }
 
     private static String itemKey(ItemStack stack) {

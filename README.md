@@ -1,6 +1,6 @@
 # Macro Gravador (Fabric 1.21.1)
 
-> Ainda não foi compilado nem testado no jogo.
+> Versão em teste.
 > Muitos servidores proíbem macros e podem banir: confira as regras.
 
 ## Gerar o .jar
